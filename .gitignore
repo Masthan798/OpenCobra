@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Monorepo Caches
+dist/
+build/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Rust / Tauri (apps/desktop/src-tauri)
+target/
+apps/desktop/src-tauri/gen/schemas/
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+
+# Local Runtime Data & Databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+.opencobra/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS & Editor Files (Windows & macOS)
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Note: Keep .agents/skills/ and AGENTS.md tracked in git
+!.agents/
+!.agents/skills/
