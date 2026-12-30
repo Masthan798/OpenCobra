@@ -128,15 +128,21 @@ OpenCobra will support layered configuration from global user settings (`~/.open
 
 ## Documentation & Agent Skills
 
-- **[PLAN.md](./PLAN.md)** — Full end-to-end production architecture, tech stack, security model, and phased roadmap.
+- **[PLAN.md](./PLAN.md)** — Full end-to-end production architecture, 8 core systems, tech stack, and phased roadmap.
+- **[docs/AGENT_HARNESS_SPEC.md](./docs/AGENT_HARNESS_SPEC.md)** — Agent state machine, internal harness modules, model routing, and verification levels.
 - **[AGENTS.md](./AGENTS.md)** — Repository rules, coding standards, and cross-platform guidelines for AI agents and contributors.
 - **Built-in Repository Skills (`.agents/skills/`)**:
+  - **[monorepo-structure](./.agents/skills/monorepo-structure/SKILL.md)** — Folder layout, package boundaries, and dependency direction rules.
   - **[opencobra-dev](./.agents/skills/opencobra-dev/SKILL.md)** — Core monorepo workflow, tool/provider checklists, and cross-platform verification.
   - **[agent-loop-and-providers](./.agents/skills/agent-loop-and-providers/SKILL.md)** — Agent turn loop, streaming LLM adapters, and context compaction.
   - **[tools-and-sandbox](./.agents/skills/tools-and-sandbox/SKILL.md)** — Built-in coding tools, workspace boundaries, permissions, and checkpointing.
   - **[cli-tui-builder](./.agents/skills/cli-tui-builder/SKILL.md)** — Interactive TUI, headless CLI mode, and terminal compatibility.
-  - **[desktop-app-builder](./.agents/skills/desktop-app-builder/SKILL.md)** — Tauri v2 Desktop App (Windows & macOS), diff viewer, and native packaging.
+  - **[desktop-app-builder](./.agents/skills/desktop-app-builder/SKILL.md)** — Desktop App (Windows & macOS), diff viewer, and native packaging.
   - **[skills-and-mcp](./.agents/skills/skills-and-mcp/SKILL.md)** — `AGENTS.md` / `SKILL.md` loader and Model Context Protocol (MCP) client.
+  - **[project-intelligence](./.agents/skills/project-intelligence/SKILL.md)** — Project Digital Twin (Tree-sitter, LSP, ripgrep) and persistent project memory.
+  - **[multi-agent-orchestrator](./.agents/skills/multi-agent-orchestrator/SKILL.md)** — Task DAG planner, specialized roles, and Git worktree isolation.
+  - **[verification-and-recovery](./.agents/skills/verification-and-recovery/SKILL.md)** — Verification pipeline, Playwright E2E, and bounded recovery.
+  - **[hybrid-execution-and-api](./.agents/skills/hybrid-execution-and-api/SKILL.md)** — Local vs. cloud execution, Fastify API, and durable realtime outbox.
 
 ---
 
