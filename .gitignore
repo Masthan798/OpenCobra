@@ -55,6 +55,5 @@ Desktop.ini
 *.swo
 *~
 
-# Note: Keep .agents/skills/ and AGENTS.md tracked in git
-!.agents/
-!.agents/skills/
+# Agent skills (local)
+.agents/skills/
