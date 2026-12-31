@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { MockProvider, ProviderRegistry } from "../src/index.js";
+import {
+  groupModelsByOwner,
+  MockProvider,
+  ProviderRegistry
+} from "../src/index.js";
 
 describe("@opencobra/providers", () => {
   it("registers and retrieves provider adapters", () => {
@@ -28,5 +32,16 @@ describe("@opencobra/providers", () => {
 
     expect(chunks).toHaveLength(3);
     expect(chunks[0]).toEqual({ type: "text_delta", delta: "Checking " });
+  });
+
+  it("groups remote models by prefix or ownedBy", () => {
+    const grouped = groupModelsByOwner([
+      { id: "anthropic/claude-sonnet-4", ownedBy: "system" },
+      { id: "openai/gpt-4o", ownedBy: "system" },
+      { id: "llama3.1", ownedBy: "meta" }
+    ]);
+
+    expect(Array.from(grouped.keys())).toEqual(["anthropic", "meta", "openai"]);
+    expect(grouped.get("anthropic")?.[0]?.id).toBe("anthropic/claude-sonnet-4");
   });
 });

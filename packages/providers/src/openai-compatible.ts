@@ -11,9 +11,9 @@ import {
  * (OpenAI, OpenRouter, Ollama, vLLM, etc.).
  */
 export interface OpenAICompatibleConfig {
-  id?: ProviderId;
+  id?: ProviderId | undefined;
   baseUrl: string;
-  apiKey?: string;
+  apiKey?: string | undefined;
 }
 
 interface PendingToolCall {

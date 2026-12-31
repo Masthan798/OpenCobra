@@ -2,7 +2,7 @@
 
 **OpenCobra** is an open-source AI coding agent built for **CLI** and **Desktop (Windows & macOS)** — designed to bring fast, local-first, extensible agentic software engineering to your terminal and desktop workspace.
 
-> **Status:** Early Architecture & Planning Phase. See [PLAN.md](./PLAN.md) for the end-to-end production roadmap and [AGENTS.md](./AGENTS.md) for contributor and agent guidelines.
+> **Status:** Core packages and CLI implemented and tested (74 tests passing). See [PLAN.md](./PLAN.md) for the end-to-end production roadmap, [docs/CLI_GUIDE.md](./docs/CLI_GUIDE.md) for usage, and [AGENTS.md](./AGENTS.md) for contributor and agent guidelines.
 
 ---
 
@@ -87,10 +87,6 @@ OpenCobra/
 
 ## Getting Started (Development)
 
-> **Note:** OpenCobra is currently in initial setup. Follow [PLAN.md](./PLAN.md) Phase 0 to bootstrap the monorepo.
-
-Once bootstrapped, the standard workflow will be:
-
 ```bash
 # 1. Clone the repository
 git clone https://github.com/<your-org>/OpenCobra.git
@@ -99,12 +95,17 @@ cd OpenCobra
 # 2. Install dependencies
 pnpm install
 
-# 3. Run the CLI in development
-pnpm --filter @opencobra/cli dev
+# 3. Build all packages
+pnpm build
 
-# 4. Run the Desktop app in development (Windows / macOS)
-pnpm --filter @opencobra/desktop dev
+# 4. Run the CLI
+node apps/cli/dist/bin.js --version
+node apps/cli/dist/bin.js doctor
+node apps/cli/dist/bin.js            # interactive mode
+node apps/cli/dist/bin.js "task"     # headless mode
 ```
+
+See **[docs/CLI_GUIDE.md](./docs/CLI_GUIDE.md)** for full CLI usage: providers, permissions, sessions, slash commands, and troubleshooting.
 
 ---
 

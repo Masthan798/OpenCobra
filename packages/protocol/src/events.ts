@@ -20,7 +20,8 @@ export const ProviderIdSchema = z.enum([
   "openai",
   "gemini",
   "openrouter",
-  "ollama"
+  "ollama",
+  "custom"
 ]);
 export type ProviderId = z.infer<typeof ProviderIdSchema>;
 

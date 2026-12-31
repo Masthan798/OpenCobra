@@ -40,9 +40,8 @@ OpenCobra is an **Autonomous AI Software Engineering Platform** built for **CLI 
 - `pnpm` + Turborepo monorepo, `tsconfig.base.json`, GitHub Actions CI (`windows-latest` & `macos-latest`).
 - `@opencobra/protocol`: Shared Zod schemas (`AgentEvent`, `ToolCall`, `ToolResult`, `SessionConfig`).
 
-### Phase 1 — Core Agent Harness *(Core Packages Built & Verified)*
-- **Completed**: `@opencobra/permissions` (workspace boundary + policy engine), `@opencobra/providers` (`ProviderAdapter`, `ProviderRegistry`, `OpenAICompatibleProvider`, `MockProvider`), `@opencobra/tools` (`read_file`, `write_file`, `edit_file`, `glob`, `shell`), and `@opencobra/core` (`AgentHarness.runTurn`, `CheckpointManager`, `compactMessages`).
-- **Remaining in Phase 1**: Anthropic & Gemini native adapters, `packages/storage` (SQLite persistence), `packages/skills` (`AGENTS.md` + `SKILL.md` loader), `packages/mcp` (MCP client), and `apps/cli` (`opencobra` interactive & headless CLI).
+### Phase 1 — Core Agent Harness *(Completed & Verified)*
+- **Completed**: `@opencobra/permissions` (workspace boundary + policy engine), `@opencobra/providers` (`ProviderAdapter`, `ProviderRegistry`, `OpenAICompatibleProvider`, `MockProvider`, `ResilientProvider` with retry/timeout/redaction), `@opencobra/tools` (`read_file`, `write_file`, `edit_file`, `glob`, `grep`, `delete_file`, `shell`, unified diffs), `@opencobra/core` (`AgentHarness.runTurn`, `CheckpointManager` with `/undo`, `compactMessages`, project instructions), `packages/config` (layered config + credentials store), `packages/storage` (JSON session persistence with corruption recovery), `packages/skills` (SKILL.md discovery), and `apps/cli` (`opencobra` interactive & headless CLI with slash commands, approvals, diffs, cost tracking).
 
 ### Phase 2 — Project Intelligence & Memory
 - `packages/intelligence`: Incremental scanner, Tree-sitter AST & LSP symbol/reference graph, change impact analysis.
@@ -68,9 +67,17 @@ OpenCobra is an **Autonomous AI Software Engineering Platform** built for **CLI 
 
 ## 4. Production Readiness Checklist
 
-- [x] Monorepo build, strict TypeScript typecheck, and Vitest suite passing (`13/13` tests)
+- [x] Monorepo build, strict TypeScript typecheck, and Vitest suite passing (`74/74` tests across 8 packages)
+- [x] CLI (`opencobra`) interactive & headless modes working end-to-end (`apps/cli`)
+- [x] Layered config (global/project/env/flags) with secure credentials store (`packages/config`)
+- [x] Persistent session store with corruption recovery and usage tracking (`packages/storage`)
+- [x] Provider retry/backoff, timeouts, and secret redaction (`packages/providers`)
+- [x] Tools: read/write/edit/delete, glob, grep (content search), shell, unified diffs (`packages/tools`)
+- [x] Project instructions (`OPENCOBRA.md`/`AGENTS.md`) and SKILL.md discovery (`packages/core`, `packages/skills`)
+- [x] `/undo` checkpoint-based rollback and session token/cost tracking
+- [x] CLI docs (`docs/CLI_GUIDE.md`)
 - [ ] Cross-platform CI verified on `windows-latest` and `macos-latest`
-- [ ] CLI (`opencobra`) interactive & headless modes working end-to-end
+- [ ] npm package publishing and installers
 - [ ] Desktop installers signed & notarized for Windows and macOS
-- [ ] Security audit: workspace boundaries, secret redaction, prompt-injection isolation
+- [ ] Security audit: prompt-injection isolation
 - [ ] Agent benchmark suite (`tests/agent-evals`) passing baseline targets
