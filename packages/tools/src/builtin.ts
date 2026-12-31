@@ -6,6 +6,7 @@ import {
   WorkspaceBoundaryError
 } from "@opencobra/permissions";
 import { z } from "zod";
+import { unifiedDiff } from "./diff.js";
 import {
   ToolRegistry,
   type ToolDefinition,
@@ -79,9 +80,21 @@ export const writeFileTool: ToolDefinition<typeof WriteFileSchema> = {
   async execute(input, ctx) {
     try {
       const target = assertWithinWorkspace(input.path, ctx.workspaceRoot);
+      let previous = "";
+      try {
+        previous = await fs.readFile(target, "utf8");
+      } catch {
+        // new file
+      }
       await fs.mkdir(path.dirname(target), { recursive: true });
       await fs.writeFile(target, input.content, "utf8");
-      return { ok: true, output: `Wrote ${input.path}` };
+      const diff = unifiedDiff(previous, input.content, input.path);
+      return {
+        ok: true,
+        output: diff
+          ? `Wrote ${input.path}\n\n${diff}`
+          : `Wrote ${input.path} (unchanged content)`
+      };
     } catch (err) {
       return formatToolError(err);
     }
@@ -132,7 +145,11 @@ export const editFileTool: ToolDefinition<typeof EditFileSchema> = {
         input.replacement +
         original.slice(firstIdx + input.target.length);
       await fs.writeFile(targetPath, updated, "utf8");
-      return { ok: true, output: `Edited ${input.path}` };
+      const diff = unifiedDiff(original, updated, input.path);
+      return {
+        ok: true,
+        output: diff ? `Edited ${input.path}\n\n${diff}` : `Edited ${input.path} (no change)`
+      };
     } catch (err) {
       return formatToolError(err);
     }
@@ -146,6 +163,7 @@ const GlobSchema = z.object({
 });
 
 const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", "target", ".turbo"]);
+
 
 export const globTool: ToolDefinition<typeof GlobSchema> = {
   name: "glob",
@@ -279,6 +297,139 @@ export const shellTool: ToolDefinition<typeof ShellSchema> = {
   }
 };
 
+const GrepSchema = z.object({
+  pattern: z.string().min(1),
+  directory: z.string().default("."),
+  extension: z.string().optional(),
+  ignoreCase: z.boolean().default(false),
+  maxResults: z.number().int().positive().max(200).default(50)
+});
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export const grepTool: ToolDefinition<typeof GrepSchema> = {
+  name: "grep",
+  description:
+    "Search file contents in the workspace for a text pattern (literal or regex) and return matching lines with file:line prefixes.",
+  riskLevel: "read",
+  inputSchema: GrepSchema,
+  jsonSchema: {
+    type: "object",
+    properties: {
+      pattern: { type: "string", description: "Text or regular expression to search for" },
+      directory: { type: "string", description: "Relative directory to search" },
+      extension: { type: "string", description: "Optional extension filter (e.g. .ts)" },
+      ignoreCase: { type: "boolean", description: "Case-insensitive matching" },
+      maxResults: { type: "integer", description: "Maximum matching lines to return" }
+    },
+    required: ["pattern"]
+  },
+  async execute(input, ctx) {
+    try {
+      const directory = input.directory ?? ".";
+      const baseDir = assertWithinWorkspace(directory, ctx.workspaceRoot);
+      const flags = input.ignoreCase ? "gi" : "g";
+      let regex: RegExp;
+      try {
+        regex = new RegExp(input.pattern, flags);
+      } catch {
+        regex = new RegExp(escapeRegExp(input.pattern), flags);
+      }
+
+      const matches: string[] = [];
+      const binaryExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".exe", ".dll", ".zip", ".gz", ".node", ".woff", ".woff2", ".ttf", ".pdf"]);
+
+      async function walk(dir: string): Promise<void> {
+        if (matches.length >= input.maxResults) return;
+        const entries = await fs.readdir(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          if (matches.length >= input.maxResults) break;
+          if (entry.isDirectory()) {
+            if (!IGNORED_DIRS.has(entry.name)) {
+              await walk(path.join(dir, entry.name));
+            }
+            continue;
+          }
+          if (input.extension && !entry.name.endsWith(input.extension)) continue;
+          if (binaryExtensions.has(path.extname(entry.name).toLowerCase())) continue;
+          const abs = path.join(dir, entry.name);
+          let raw: string;
+          try {
+            raw = await fs.readFile(abs, "utf8");
+          } catch {
+            continue;
+          }
+          const lines = raw.split(/\r?\n/);
+          for (let i = 0; i < lines.length; i += 1) {
+            if (matches.length >= input.maxResults) break;
+            const line = lines[i] ?? "";
+            if (regex.lastIndex !== 0) regex.lastIndex = 0;
+            if (regex.test(line)) {
+              const rel = path.relative(ctx.workspaceRoot, abs).replace(/\\/g, "/");
+              matches.push(`${rel}:${i + 1}: ${line.trim().slice(0, 300)}`);
+            }
+          }
+        }
+      }
+
+      await walk(baseDir);
+      return {
+        ok: true,
+        output:
+          matches.length === 0
+            ? `No matches for pattern "${input.pattern}".`
+            : matches.join("\n")
+      };
+    } catch (err) {
+      return formatToolError(err);
+    }
+  }
+};
+
+const DeleteFileSchema = z.object({
+  path: z.string().min(1)
+});
+
+export const deleteFileTool: ToolDefinition<typeof DeleteFileSchema> = {
+  name: "delete_file",
+  description: "Delete a file inside the workspace. Directories are not supported.",
+  riskLevel: "write",
+  inputSchema: DeleteFileSchema,
+  jsonSchema: {
+    type: "object",
+    properties: {
+      path: { type: "string", description: "Path relative to workspace root" }
+    },
+    required: ["path"]
+  },
+  async execute(input, ctx) {
+    try {
+      const target = assertWithinWorkspace(input.path, ctx.workspaceRoot);
+      const stat = await fs.stat(target);
+      if (stat.isDirectory()) {
+        return {
+          ok: false,
+          output: `"${input.path}" is a directory; delete_file only supports files.`,
+          errorCode: "IS_DIRECTORY"
+        };
+      }
+      await fs.rm(target, { force: false });
+      return { ok: true, output: `Deleted ${input.path}` };
+    } catch (err) {
+      if (err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT") {
+        return {
+          ok: false,
+          output: `"${input.path}" does not exist.`,
+          errorCode: "NOT_FOUND"
+        };
+      }
+      return formatToolError(err);
+    }
+  }
+};
+
 /**
  * Creates a `ToolRegistry` pre-populated with OpenCobra's built-in coding tools.
  */
@@ -288,6 +439,8 @@ export function createDefaultToolRegistry(): ToolRegistry {
   registry.register(writeFileTool);
   registry.register(editFileTool);
   registry.register(globTool);
+  registry.register(grepTool);
+  registry.register(deleteFileTool);
   registry.register(shellTool);
   return registry;
 }

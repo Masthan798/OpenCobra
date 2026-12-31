@@ -18,6 +18,7 @@ import {
 import { truncateOutput, type ToolRegistry } from "@opencobra/tools";
 import { CheckpointManager } from "./checkpoint.js";
 import { compactMessages } from "./compaction.js";
+import { loadProjectInstructions } from "./instructions.js";
 
 /**
  * Dependencies required to construct an `AgentHarness`.
@@ -29,9 +30,11 @@ export interface AgentHarnessOptions {
   tools: ToolRegistry;
   approvalHandler?: ApprovalHandler;
   systemPrompt?: string;
+  /** When true, project instruction files (OPENCOBRA.md/AGENTS.md) are loaded into the system prompt. */
+  loadInstructions?: boolean;
 }
 
-const MUTATING_FILE_TOOLS = new Set(["write_file", "edit_file"]);
+const MUTATING_FILE_TOOLS = new Set(["write_file", "edit_file", "delete_file"]);
 
 /**
  * Core OpenCobra agent harness orchestrating the LLM turn loop,
@@ -45,6 +48,10 @@ export class AgentHarness {
   private readonly approvalHandler: ApprovalHandler | undefined;
   private readonly checkpoints: CheckpointManager;
   private readonly history: ChatMessage[] = [];
+  /** Cumulative token usage across all turns in this session. */
+  private sessionUsage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
+  /** Resolves once the async project-instruction load attempt finishes. */
+  private instructionsReady: Promise<void>;
 
   constructor(options: AgentHarnessOptions) {
     this.sessionId = options.sessionId;
@@ -59,6 +66,30 @@ export class AgentHarness {
       `You are OpenCobra, an AI coding agent working in "${options.config.workspaceRoot}" on ${process.platform}. Use tools carefully and verify changes.`;
 
     this.history.push({ role: "system", content: basePrompt });
+
+    if (options.loadInstructions !== false) {
+      this.instructionsReady = this.loadInstructionsIntoPrompt().catch(() => {
+        // instructions are best-effort; failures are non-fatal
+      });
+    } else {
+      this.instructionsReady = Promise.resolve();
+    }
+  }
+
+  private async loadInstructionsIntoPrompt(): Promise<void> {
+    const instructions = await loadProjectInstructions(this.config.workspaceRoot);
+    if (!instructions) return;
+    this.history.push({
+      role: "system",
+      content: `Project instructions from ${instructions.file} — follow these conventions:\n\n${instructions.content}`
+    });
+  }
+
+  /**
+   * Returns the cumulative token usage recorded in this session.
+   */
+  getSessionUsage(): TokenUsage {
+    return { ...this.sessionUsage };
   }
 
   /**
@@ -69,10 +100,31 @@ export class AgentHarness {
   }
 
   /**
+   * Updates the active model for subsequent turns in this session.
+   */
+  setModel(model: string): void {
+    this.config.model = model;
+  }
+
+  /**
    * Rolls back all file mutations captured by this harness instance.
    */
   async rollbackCheckpoints(): Promise<string[]> {
     return this.checkpoints.rollback();
+  }
+
+  /**
+   * Undoes the `count` most recent file mutations captured by this harness.
+   */
+  async undoLast(count: number): Promise<string[]> {
+    return this.checkpoints.undo(count);
+  }
+
+  /**
+   * Workspace-relative paths with pending checkpoints, oldest first.
+   */
+  pendingCheckpointFiles(): string[] {
+    return this.checkpoints.pendingFiles();
   }
 
   /**
@@ -98,6 +150,10 @@ export class AgentHarness {
       if (signal?.aborted) {
         return;
       }
+
+      // Ensure project instructions (loaded async in constructor) are in place
+      // before the first provider call of this turn.
+      await this.instructionsReady;
 
       const compacted = compactMessages(this.history);
       let assistantText = "";
@@ -156,6 +212,10 @@ export class AgentHarness {
       });
 
       if (toolCalls.length === 0) {
+        this.sessionUsage = {
+          inputTokens: this.sessionUsage.inputTokens + totalUsage.inputTokens,
+          outputTokens: this.sessionUsage.outputTokens + totalUsage.outputTokens
+        };
         yield {
           type: "turn_complete",
           sessionId: this.sessionId,
