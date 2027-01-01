@@ -17,6 +17,7 @@ import {
   executeTurn,
   runInteractiveCli
 } from "./runner.js";
+import { runTuiCli } from "./tui.js";
 import { createRuntime } from "./runtime.js";
 
 async function main(): Promise<void> {
@@ -96,6 +97,11 @@ async function main(): Promise<void> {
 
     const expanded = expandFileMentions(options.prompt);
     await executeTurn(harness, expanded.prompt, { json: options.json });
+    return;
+  }
+
+  if (!options.plain && process.stdout.isTTY && process.stdin.isTTY) {
+    await runTuiCli(options, resolved);
     return;
   }
 

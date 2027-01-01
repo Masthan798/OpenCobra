@@ -1,4 +1,18 @@
 export {
+  CliSettingsSchema,
+  DEFAULT_CLI_SETTINGS,
+  cliSettingsDir,
+  cliSettingsFilePath,
+  deepMergeCliSettings,
+  ensureCliSettingsFile,
+  loadCliSettings,
+  resetCliSettings,
+  saveCliSetting,
+  saveCliSettings,
+  type CliSettings,
+  type LoadCliSettingsResult
+} from "./cli-settings.js";
+export {
   CredentialsSchema,
   CustomProviderSchema,
   DEFAULT_MODELS,

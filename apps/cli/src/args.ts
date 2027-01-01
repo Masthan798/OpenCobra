@@ -17,6 +17,7 @@ export interface CliOptions {
   apiKey?: string;
   autoApprove: boolean;
   json: boolean;
+  plain?: boolean;
 }
 
 /**
@@ -80,6 +81,7 @@ export function parseCliArgs(
   let baseUrl = env.OPENCOBRA_BASE_URL;
   let autoApprove = false;
   let json = false;
+  let plain = false;
   const positional: string[] = [];
 
   for (let i = 0; i < args.length; i += 1) {
@@ -89,7 +91,8 @@ export function parseCliArgs(
         mode: "help",
         workspaceRoot,
         autoApprove,
-        json
+        json,
+        plain
       };
     }
     if (arg === "--workspace" || arg === "-w") {
@@ -120,6 +123,10 @@ export function parseCliArgs(
       json = true;
       continue;
     }
+    if (arg === "--plain") {
+      plain = true;
+      continue;
+    }
     positional.push(arg);
   }
 
@@ -140,7 +147,8 @@ export function parseCliArgs(
     ...(model ? { model } : {}),
     ...(baseUrl ? { baseUrl } : {}),
     autoApprove,
-    json
+    json,
+    plain
   };
 }
 
@@ -171,6 +179,7 @@ export function getHelpText(): string {
     "      --base-url <url>     Custom OpenAI-compatible base URL",
     "  -y, --auto-approve       Automatically approve file writes & shell commands",
     "      --json               Emit NDJSON AgentEvents in headless mode",
+    "      --plain              Use plain line-by-line REPL instead of full-screen TUI",
     "  -h, --help               Show this help message"
   ].join("\n");
 }
