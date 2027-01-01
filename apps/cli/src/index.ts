@@ -28,3 +28,11 @@ export {
   executeTurn,
   runInteractiveCli
 } from "./runner.js";
+export {
+  renderTuiFrame,
+  runTuiCli,
+  wrapText,
+  type AgentMode,
+  type TuiEntry,
+  type TuiState
+} from "./tui.js";

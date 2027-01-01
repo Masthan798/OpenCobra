@@ -107,6 +107,17 @@ export class AgentHarness {
   }
 
   /**
+   * Compacts older messages in-place and returns before/after counts.
+   */
+  compactHistory(maxChars = 40_000): { before: number; after: number } {
+    const before = this.history.length;
+    const compacted = compactMessages(this.history, maxChars);
+    this.history.length = 0;
+    this.history.push(...compacted);
+    return { before, after: this.history.length };
+  }
+
+  /**
    * Rolls back all file mutations captured by this harness instance.
    */
   async rollbackCheckpoints(): Promise<string[]> {

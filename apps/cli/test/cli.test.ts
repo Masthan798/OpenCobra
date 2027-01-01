@@ -13,6 +13,7 @@ import {
   expandFileMentions,
   fetchAndFormatModels,
   parseCliArgs,
+  renderTuiFrame,
   resolveProviderFromStore,
   runProviderCommand,
   runSave
@@ -183,5 +184,70 @@ describe("@opencobra/cli", () => {
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it("renders OpenCode-style home and split-pane session TUI frames", () => {
+    const home = renderTuiFrame(
+      {
+        mode: "Build",
+        sessionTitle: "",
+        input: "",
+        cursorPos: 0,
+        entries: [],
+        streamingText: "",
+        isStreaming: false,
+        showSidebar: true,
+        scrollOffset: 0,
+        tokensIn: 0,
+        tokensOut: 0,
+        modifiedFiles: [],
+        slashSelected: 0
+      },
+      {
+        workspaceLabel: "C:\\Orbital\\OpenCobra:development",
+        provider: "oibre",
+        model: "oibre/DeepSeek-V4-Flash",
+        dbConnected: true,
+        cols: 120,
+        rows: 34
+      }
+    );
+    const plainHome = home.replace(/\x1b\[[0-9;]*m/g, "");
+    expect(plainHome).toContain("shift+tab agents   ctrl+p commands");
+    expect(plainHome).toContain("postgres");
+
+    const session = renderTuiFrame(
+      {
+        mode: "Plan",
+        sessionTitle: "Inspect README",
+        input: "",
+        cursorPos: 0,
+        entries: [
+          { kind: "user", text: "Inspect README" },
+          { kind: "assistant", text: "Done.", meta: "Plan · oibre/DeepSeek-V4-Flash · 1.2s" }
+        ],
+        streamingText: "",
+        isStreaming: false,
+        showSidebar: true,
+        scrollOffset: 0,
+        tokensIn: 100,
+        tokensOut: 25,
+        modifiedFiles: ["README.md"],
+        slashSelected: 0
+      },
+      {
+        workspaceLabel: "C:\\Orbital\\OpenCobra:development",
+        provider: "oibre",
+        model: "oibre/DeepSeek-V4-Flash",
+        dbConnected: true,
+        cols: 120,
+        rows: 34
+      }
+    );
+    expect(session).toContain("Modified Files");
+    expect(session).toContain("README.md");
+    expect(session).toContain("125 tokens");
+    expect(session).toContain("0% used");
+    expect(session).toContain("0% cached");
   });
 });

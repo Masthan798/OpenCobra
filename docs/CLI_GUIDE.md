@@ -4,6 +4,96 @@ The `opencobra` CLI is a terminal-based AI coding agent: it understands codebase
 
 ---
 
+## CLI Settings
+
+CLI settings control the terminal client only. They are **separate from server and project settings** in `.opencobra/config.json`.
+
+OpenCobra stores CLI settings in one global, XDG-aware file:
+
+- `$XDG_CONFIG_HOME/opencobra/cli.json` (when set)
+- `~/.config/opencobra/cli.json` (Linux/macOS default)
+- `%APPDATA%\opencobra\cli.json` (Windows default)
+
+There is no project-local CLI settings file. The file carries a `$schema` for editor validation; **unknown settings are ignored** (preserved on disk, never applied). Inside the TUI, press the settings entry in the command palette (`Ctrl+P` → settings) or type `/settings` to change them interactively.
+
+Example `cli.json`:
+
+```json
+{
+  "$schema": "https://opencobra.dev/v1/cli.json",
+  "theme": { "name": "emerald", "mode": "system" },
+  "animations": true,
+  "session": {
+    "sidebar": "auto",
+    "submit_scroll": "bottom",
+    "thinking": "hide",
+    "markdown": "rendered",
+    "tps": true,
+    "permissions": "prompt"
+  },
+  "tabs": { "mode": "auto", "layout": "horizontal" },
+  "diffs": { "view": "auto", "wrap": "word" },
+  "scroll": { "speed": 3 },
+  "mouse": true,
+  "prompt": { "paste": "compact", "hints": true },
+  "attention": { "notifications": false, "sound": false },
+  "terminal": { "title": true, "copy": "manual" },
+  "debug": { "turn_tokens": true, "timing": false }
+}
+```
+
+### Settings reference
+
+| Setting | Values | Description |
+| :--- | :--- | :--- |
+| `theme.name` | `dark`, `midnight`, `emerald` | Color theme used across the interface |
+| `theme.mode` | `system`, `dark`, `light` | Follows terminal appearance or locks a color mode |
+| `animations` | boolean | Enables interface animations (streaming indicator) |
+| `cursor.style` | `block`, `underline`, `line`, `default` | Terminal cursor shape; `default` preserves the terminal's cursor |
+| `cursor.blinking` | boolean | Controls cursor blinking; no effect when style is `default` |
+| `session.sidebar` | `auto`, `hide` | Shows the context sidebar when space permits or always hides it |
+| `session.scrollbar` | boolean | Shows the transcript scrollbar |
+| `session.submit_scroll` | `bottom`, `keep` | Jumps to the latest message on send or keeps your position |
+| `session.thinking` | `show`, `hide` | Shows or hides model reasoning by default |
+| `session.grouping` | `auto`, `none` | Groups consecutive tool calls into one line or renders each separately |
+| `session.markdown` | `rendered`, `source` | Renders assistant markdown or prints raw syntax markers |
+| `session.tps` | boolean | Shows output tokens per second in assistant footers |
+| `session.permissions` | `prompt`, `autoaccept` | Prompts for tool approvals or auto-accepts every request |
+| `tabs.mode` | `auto`, `on`, `off` | Uses session tabs automatically, always, or never |
+| `tabs.scope` | `cwd`, `global` | Keeps separate tabs per working directory or shares them globally |
+| `tabs.layout` | `horizontal`, `vertical` | Places tabs in a strip or a sidebar |
+| `tabs.indicators` | `status`, `numbers` | Shows status marks or always shows tab numbers |
+| `diffs.source` | `branch`, `committed`, `working`, `turn` | Initial review scope for `/diff` |
+| `diffs.wrap` | `word`, `none` | Wraps long diff lines at words or leaves them unwrapped |
+| `diffs.tree` | boolean | Shows the changed-file tree above the patch |
+| `diffs.single` | boolean | Shows only the selected file patch |
+| `diffs.view` | `auto`, `split`, `unified` | Diff layout |
+| `scroll.speed` | number ≥ 0.001 | Fixed distance per scroll input tick |
+| `scroll.acceleration` | boolean | Accelerates repeated scrolling; takes precedence over speed |
+| `mouse` | boolean | Enables terminal mouse wheel capture |
+| `prompt.editor` | boolean | Includes the active editor file/selection as prompt context |
+| `prompt.paste` | `compact`, `full` | Shows large pastes compactly or in full |
+| `prompt.hints` | boolean | Shows shortcut hints under the prompt input |
+| `attention.notifications` | boolean | Shows system notifications when a turn completes |
+| `attention.sound` | boolean | Plays attention sounds |
+| `terminal.title` | boolean | Updates the terminal window title |
+| `terminal.copy` | `manual`, `select`, `primary`, `both` | Where a mouse selection is copied |
+| `debug.devtools` | boolean | Shows the diagnostics row above the bottom bar |
+| `debug.timing` | boolean | Shows turn duration diagnostics |
+| `debug.turn_tokens` | boolean, `verbose` | Per-turn token usage; `verbose` includes tool results |
+
+### Inline environment override
+
+Set `OPENCOBRA_CLI_CONFIG_CONTENT` to apply CLI settings from inline JSON — it merges over the global `cli.json` while the variable is set (nested objects merge; scalars and arrays replace):
+
+```bash
+OPENCOBRA_CLI_CONFIG_CONTENT='{"session":{"thinking":"show"}}' opencobra
+```
+
+Invalid inline JSON or values are ignored with a warning; OpenCobra never crashes over settings. Deleting `cli.json` restores defaults on the next start.
+
+---
+
 ## Installation
 
 Requirements: **Node.js 22+** (Windows, macOS, or Linux).
