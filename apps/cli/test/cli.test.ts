@@ -18,6 +18,9 @@ import {
   runProviderCommand,
   runSave
 } from "../src/index.js";
+import { resolvePalette, stripAnsi } from "../src/tui/ansi.js";
+import { extractSelectedText, tuiHitboxes } from "../src/tui/layout.js";
+import { formatMarkdownLines } from "../src/tui/markdown.js";
 
 describe("@opencobra/cli", () => {
   it("parses run mode, flags, provider subcommand, and save subcommand", () => {
@@ -249,5 +252,222 @@ describe("@opencobra/cli", () => {
     expect(session).toContain("125 tokens");
     expect(session).toContain("0% used");
     expect(session).toContain("0% cached");
+  });
+
+  it("renders vertical left-sidebar tabs and light color mode", () => {
+    const frame = renderTuiFrame(
+      {
+        mode: "Build",
+        sessionTitle: "Auth refactor",
+        tabs: [
+          { id: "1", title: "Smoke test", isActive: false, isWorking: false },
+          { id: "2", title: "Auth refactor", isActive: true, isWorking: false }
+        ],
+        input: "",
+        cursorPos: 0,
+        entries: [{ kind: "user", text: "Check auth" }],
+        streamingText: "",
+        isStreaming: false,
+        showSidebar: true,
+        scrollOffset: 0,
+        tokensIn: 10,
+        tokensOut: 5,
+        modifiedFiles: [],
+        slashSelected: 0,
+        settings: {
+          theme: { name: "dark", mode: "light" },
+          animations: true,
+          cursor: { style: "default", blinking: true },
+          mouse: true,
+          scroll: { speed: 3, acceleration: false },
+          prompt: { editor: true, paste: "compact", image_preview: false, hints: true },
+          session: {
+            sidebar: "auto",
+            scrollbar: false,
+            submit_scroll: "bottom",
+            thinking: "hide",
+            grouping: "auto",
+            image_preview: false,
+            tps: true,
+            markdown: "rendered",
+            new_location: "launch",
+            permissions: "prompt"
+          },
+          tabs: { mode: "auto", scope: "cwd", layout: "vertical", indicators: "status" },
+          diffs: { source: "branch", wrap: "word", tree: true, single: false, view: "auto" },
+          attention: { notifications: true, sound: true, volume: 0.7, sound_pack: "opencode.default" },
+          highlights: true,
+          terminal: { title: true, copy: "select" },
+          mini: {
+            thinking: "show",
+            tools: "hide",
+            shell_output: "hide",
+            turn_summary: "show",
+            footer: "show",
+            splash: "show",
+            work_spinner: "block-soft-slide",
+            mono: false,
+            replay: true,
+            replay_limit: 200
+          },
+          keybinds: { leader: "ctrl+x" },
+          leader: { timeout: 2000 },
+          plugins: [],
+          debug: { devtools: false, timing: false, turn_tokens: false },
+          experimental: {}
+        }
+      },
+      {
+        workspaceLabel: "C:\\Orbital\\OpenCobra:development",
+        provider: "oibre",
+        model: "oibre/gpt-6-luna",
+        dbConnected: false,
+        cols: 120,
+        rows: 30
+      }
+    );
+
+    const plain = frame.replace(/\x1b\[[0-9;]*m/g, "");
+    expect(frame).toContain("\x1b[48;5;255m"); // Light mode canvas
+    expect(plain).toContain("Smoke test");
+    expect(plain).toContain("Auth refactor");
+    expect(plain).toContain("+ New session");
+  });
+
+  it("renders markdown tables with box-drawing borders, wrapping, and inline styles", () => {
+    const palette = resolvePalette("dark", "dark");
+    const md = [
+      "1. Core Prerequisites",
+      "",
+      "Use `agentType` and **workflow published** before launch.",
+      "",
+      "| Layer | Requirement | Where |",
+      "| --- | --- | --- |",
+      "| Agent | `agentType = 'telephonic'`, **workflow published** | Agent workflow page |",
+      "| SIP trunk | Auto-resolved by provider type | `telephonyProvider.ts` |"
+    ].join("\n");
+
+    const lines = formatMarkdownLines(md, 76, palette);
+    const plain = lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, "")).join("\n");
+
+    expect(plain).toContain("┌");
+    expect(plain).toContain("┬");
+    expect(plain).toContain("┐");
+    expect(plain).toContain("├");
+    expect(plain).toContain("┼");
+    expect(plain).toContain("┤");
+    expect(plain).toContain("└");
+    expect(plain).toContain("┴");
+    expect(plain).toContain("┘");
+    expect(plain).toContain("Layer");
+    expect(plain).toContain("Requirement");
+    expect(plain).toContain("telephonyProvide");
+    expect(plain).toContain("r.ts");
+
+    const raw = lines.join("\n");
+    expect(raw).toContain(palette.purple);
+    expect(raw).toContain(palette.amber);
+    expect(raw).toContain(palette.green);
+  });
+
+  it("strips raw markdown markers on headings, numbered bold lists, blockquotes, and wrapped bold", () => {
+    const palette = resolvePalette("dark", "dark", false);
+    const md = [
+      "1. **Navigation** – Keep the Omen logo, simple section links, Login, and a prominent Get Started button.",
+      "2. **Hero section** – Use a clear headline such as:",
+      "> Build AI agents for WhatsApp, voice, and web.",
+      "",
+      "## Visual direction",
+      "",
+      "I suggest a **modern, premium, dark design** that fits Omen's existing identity across narrow wrapped lines."
+    ].join("\n");
+
+    const lines = formatMarkdownLines(md, 48, palette);
+    const plain = lines.map((l) => stripAnsi(l)).join("\n");
+
+    expect(plain).not.toContain("**");
+    expect(plain).not.toContain("## ");
+    expect(plain).not.toContain("> ");
+    expect(plain).toContain("1. Navigation");
+    expect(plain).toContain("2. Hero section");
+    expect(plain).toContain("│ Build AI agents");
+    expect(plain).toContain("Visual direction");
+    expect(plain).toContain("modern, premium, dark design");
+  });
+
+  it("extracts multi-line drag selection text cleanly", () => {
+    const plainLines = [
+      "  1. Navigation - Keep the logo   ",
+      "  2. Hero section - Clear headline   ",
+      "  Visual direction   "
+    ];
+    const selected = extractSelectedText(plainLines, {
+      startRow: 1,
+      startCol: 6,
+      endRow: 2,
+      endCol: 17
+    });
+    expect(selected).toBe("Navigation - Keep the logo\n  2. Hero section");
+
+    const reverseSelected = extractSelectedText(plainLines, {
+      startRow: 2,
+      startCol: 17,
+      endRow: 1,
+      endCol: 6
+    });
+    expect(reverseSelected).toBe(selected);
+  });
+
+  it("renders clickable approval buttons and registers hitboxes when pendingApproval is active", () => {
+    const frame = renderTuiFrame(
+      {
+        mode: "Build",
+        sessionTitle: "Approval Test",
+        input: "",
+        cursorPos: 0,
+        entries: [],
+        streamingText: "",
+        isStreaming: false,
+        showSidebar: false,
+        scrollOffset: 0,
+        tokensIn: 0,
+        tokensOut: 0,
+        modifiedFiles: [],
+        slashSelected: 0,
+        pendingApproval: {
+          toolName: "shell",
+          riskLevel: "execute",
+          reason: "Run git status to inspect repository changes",
+          detail: "$ git status --short",
+          selected: 0,
+          resolve: () => undefined
+        }
+      },
+      {
+        workspaceLabel: "C:\\Orbital\\OpenCobra",
+        provider: "openai",
+        model: "gpt-5",
+        dbConnected: false,
+        cols: 100,
+        rows: 30
+      }
+    );
+
+    const plain = stripAnsi(frame);
+    expect(plain).toContain("Permission Required");
+    expect(plain).toContain("Run git status to inspect repository changes");
+    expect(plain).toContain("$ git status --short");
+    expect(plain).toContain("[y] Yes, allow once");
+    expect(plain).toContain("[a] Always allow");
+    expect(plain).toContain("[n] No, deny");
+    expect(plain).toContain("Message OpenCobra...");
+    expect(plain.indexOf("Permission Required")).toBeLessThan(plain.indexOf("Message OpenCobra..."));
+
+    expect(tuiHitboxes.approvalButtons).toHaveLength(3);
+    expect(tuiHitboxes.approvalButtons.map((b) => b.decision)).toEqual(["once", "always", "deny"]);
+    for (const btn of tuiHitboxes.approvalButtons) {
+      expect(btn.row).toBeGreaterThan(0);
+      expect(btn.endCol).toBeGreaterThan(btn.startCol);
+    }
   });
 });

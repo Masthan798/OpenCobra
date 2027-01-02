@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "session": {
+    "id": "94161cab-2dae-430a-87a4-8fc1b9087ea0",
+    "title": null,
+    "workspaceRoot": "C:\\work\\demo",
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "createdAt": "2027-01-01T22:53:40.734Z",
+    "updatedAt": "2027-01-01T22:53:40.734Z"
+  },
+  "nextMessageId": 1,
+  "nextCheckpointId": 1,
+  "messages": [],
+  "usage": [],
+  "checkpoints": []
+}

@@ -2,7 +2,7 @@
 
 **OpenCobra** is an open-source AI coding agent built for **CLI** and **Desktop (Windows & macOS)** — designed to bring fast, local-first, extensible agentic software engineering to your terminal and desktop workspace.
 
-> **Status:** Core packages and CLI implemented and tested (74 tests passing). See [PLAN.md](./PLAN.md) for the end-to-end production roadmap, [docs/CLI_GUIDE.md](./docs/CLI_GUIDE.md) for usage, and [AGENTS.md](./AGENTS.md) for contributor and agent guidelines.
+> **Status:** Phases 1–5 implemented and tested (234 tests passing across 20 packages: core, providers, tools, permissions, config, storage, skills, protocol, mcp, intelligence, memory, orchestrator, verification, CLI, server, agent/indexing/verification workers, web dashboard, desktop scaffold). See [PLAN.md](./PLAN.md) for the roadmap, [docs/IMPLEMENTATION_PLAN.md](./docs/IMPLEMENTATION_PLAN.md) for the skills→code implementation plan, [docs/CLI_GUIDE.md](./docs/CLI_GUIDE.md) for usage, and [AGENTS.md](./AGENTS.md) for contributor and agent guidelines.
 
 ---
 

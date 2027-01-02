@@ -6,8 +6,8 @@ import {
   saveUserConfig
 } from "@opencobra/config";
 import { SessionStore } from "@opencobra/storage";
-import type { Runtime } from "./runtime.js";
-import { PROVIDER_BASE_URLS } from "./runtime.js";
+import type { Runtime } from "../legacy/runtime.js";
+import { PROVIDER_BASE_URLS } from "../legacy/runtime.js";
 
 /**
  * `opencobra init` — creates a project `.opencobra/config.json` skeleton

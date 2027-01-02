@@ -3,8 +3,8 @@ import { DEFAULT_CLI_SETTINGS } from "@opencobra/config";
 import {
   filterSettingsItems,
   SETTINGS_ITEMS
-} from "../src/settings-modal.js";
-import { renderTuiFrame, type TuiState } from "../src/tui.js";
+} from "../src/tui/settings-modal.js";
+import { renderTuiFrame, type TuiState } from "../src/index.js";
 
 function makeState(overrides: Partial<TuiState> = {}): TuiState {
   return {
@@ -210,8 +210,7 @@ describe("TUI settings wiring (renderTuiFrame)", () => {
         info(100, 30)
       )
     );
-    expect(plain).toContain("entries=");
-    expect(plain).toContain("scroll=");
+    expect(plain).toContain("✓ Server   ○ UI   Theme   Tools   Experiments");
 
     const off = stripAnsi(
       renderTuiFrame(makeState({ entries: [{ kind: "user", text: "hi" }] }), info(100, 30))

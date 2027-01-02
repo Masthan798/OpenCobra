@@ -12,8 +12,8 @@ import {
   filterSettingsItems,
   SETTINGS_ITEMS,
   type SettingItemDef
-} from "../src/settings-modal.js";
-import { renderTuiFrame, type TuiState } from "../src/tui.js";
+} from "../src/tui/settings-modal.js";
+import { renderTuiFrame, type TuiState } from "../src/index.js";
 
 let xdg: string;
 
@@ -103,7 +103,7 @@ describe("end-to-end: settings page -> file -> live behavior", () => {
     expect(plain).not.toContain("2 tools:");           // grouping=none -> separate lines
     expect(plain).toContain("read_file(src/a.ts)");
     expect(plain).toContain("**bold**");                // markdown=source -> raw markers
-    expect(plain).toContain("entries=3");               // devtools row visible
+    expect(plain).toContain("✓ Server   ○ UI   Theme   Tools   Experiments"); // devtools row visible
     expect(plain).not.toContain("ctrl+p commands");    // hints hidden
 
     // --- and the defaults path still works (grouping=auto groups) ---
@@ -113,7 +113,7 @@ describe("end-to-end: settings page -> file -> live behavior", () => {
       })
     );
     expect(defaultFrame).toContain("2 tools:");
-    expect(defaultFrame).not.toContain("entries=3");
+    expect(defaultFrame).not.toContain("✓ Server");
   });
 
   it("catalog and schema stay in sync (no orphan ids)", () => {
