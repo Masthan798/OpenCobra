@@ -2,23 +2,23 @@
 import { randomUUID } from "node:crypto";
 import { AgentHarness } from "@opencobra/core";
 import { createDefaultToolRegistry } from "@opencobra/tools";
-import { getHelpText, parseCliArgs } from "./args.js";
-import { runSave } from "./commands.js";
-import { buildWorkspaceSystemPrompt, expandFileMentions } from "./context.js";
-import { runDbCommand } from "./db-cmd.js";
-import { runDoctorCommand } from "./doctor-cmd.js";
-import { runModelsCommand } from "./models-cmd.js";
+import { getHelpText, parseCliArgs } from "./cli/args.js";
+import { runSave } from "./commands/commands.js";
+import { buildWorkspaceSystemPrompt, expandFileMentions } from "./cli/context.js";
+import { runDbCommand } from "./commands/db-cmd.js";
+import { runDoctorCommand } from "./commands/doctor-cmd.js";
+import { runModelsCommand } from "./commands/models-cmd.js";
 import {
   resolveProviderFromStore,
   runProviderCommand
-} from "./provider-cmd.js";
+} from "./commands/provider-cmd.js";
 import {
   createCliProviders,
   executeTurn,
   runInteractiveCli
-} from "./runner.js";
-import { runTuiCli } from "./tui.js";
-import { createRuntime } from "./runtime.js";
+} from "./cli/runner.js";
+import { runTuiCli } from "./tui/app.js";
+import { createRuntime } from "./legacy/runtime.js";
 
 async function main(): Promise<void> {
   const options = parseCliArgs(process.argv.slice(2));

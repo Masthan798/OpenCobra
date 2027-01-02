@@ -11,9 +11,9 @@ import {
 import { createDefaultToolRegistry } from "@opencobra/tools";
 import type { CliOptions } from "./args.js";
 import { buildWorkspaceSystemPrompt, expandFileMentions } from "./context.js";
-import { openPostgresStore } from "./db-cmd.js";
-import { runInteractiveModelPicker } from "./models-cmd.js";
-import type { ResolvedProviderSettings } from "./provider-cmd.js";
+import { openPostgresStore } from "../commands/db-cmd.js";
+import { runInteractiveModelPicker } from "../commands/models-cmd.js";
+import type { ResolvedProviderSettings } from "../commands/provider-cmd.js";
 
 /**
  * Creates a `ProviderRegistry` configured for the resolved provider settings.

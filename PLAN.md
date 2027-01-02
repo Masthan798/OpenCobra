@@ -43,11 +43,11 @@ OpenCobra is an **Autonomous AI Software Engineering Platform** built for **CLI 
 ### Phase 1 — Core Agent Harness *(Completed & Verified)*
 - **Completed**: `@opencobra/permissions` (workspace boundary + policy engine), `@opencobra/providers` (`ProviderAdapter`, `ProviderRegistry`, `OpenAICompatibleProvider`, `MockProvider`, `ResilientProvider` with retry/timeout/redaction), `@opencobra/tools` (`read_file`, `write_file`, `edit_file`, `glob`, `grep`, `delete_file`, `shell`, unified diffs), `@opencobra/core` (`AgentHarness.runTurn`, `CheckpointManager` with `/undo`, `compactMessages`, project instructions), `packages/config` (layered config + credentials store), `packages/storage` (JSON session persistence with corruption recovery), `packages/skills` (SKILL.md discovery), and `apps/cli` (`opencobra` interactive & headless CLI with slash commands, approvals, diffs, cost tracking).
 
-### Phase 2 — Project Intelligence & Memory
-- `packages/intelligence`: Incremental scanner, Tree-sitter AST & LSP symbol/reference graph, change impact analysis.
-- `packages/memory`: Session vs. project memory with provenance and conflict detection.
+### Phase 2 — Project Intelligence & Memory *(Completed & Verified)*
+- `packages/intelligence`: incremental scanner with content hashing and persisted snapshot (`.opencobra/index.json`), pluggable language parsers (TS/JS/JSON/MD/Python heuristics, Tree-sitter-ready registry), symbol + dependency graph with reverse-dependency lookup, topological sort and cycle detection, and change impact analysis (`ImpactReport` with risk score and suggested tests).
+- `packages/memory`: session-vs-project scoped memory records with provenance, conflict detection and supersession chains; `JsonFileBackend` (atomic writes + corruption recovery, default) and experimental `PgVectorBackend` (lazy `pg` import).
 
-### Phase 3 — OpenCode-Style Desktop App (Windows & macOS)
+### Phase 3 — OpenCode-Style Desktop App (Windows & macOS) *(Scaffold complete; native build pending Rust toolchain)*
 - `apps/desktop`: Lightweight **Tauri v2** agent-first desktop app (no heavy IDE bloat) sharing `@opencobra/core` with the CLI:
   - Project/workspace switcher & multi-session sidebar
   - Streaming agent timeline (plan, tool calls, terminal output, and approval cards)
@@ -55,19 +55,24 @@ OpenCobra is an **Autonomous AI Software Engineering Platform** built for **CLI 
   - Provider, model, skills (`AGENTS.md` / `SKILL.md`), and MCP settings backed by OS keychain (Windows Credential Manager / macOS Keychain)
   - Signed `.msi`/`.exe` (Windows) and `.dmg`/`.app` (macOS) installers
 
-### Phase 4 — Multi-Agent Orchestration & Autonomous Verification
-- `packages/orchestrator`: Task DAG planner, role-restricted agents, Git worktree isolation, three-way patch integration.
-- `packages/verification`: 6-level verification pipeline, Playwright browser automation (screenshots, console/network inspection), and bounded failure recovery.
-- `tests/agent-evals`: Reproducible benchmark suite measuring completion rate, first-pass success, regression rate, and cost per task.
+### Phase 4 — Multi-Agent Orchestration & Autonomous Verification *(Completed & Verified)*
+- `packages/orchestrator`: task DAG planner (validation, cycle detection, topological order), `DagScheduler` with per-role concurrency and failure propagation, 8 role specs (architect, frontend, backend, database, debugger, qa, security, reviewer), typed `AgentMessage` bus, and three-way patch conflict detection.
+- `packages/verification`: 6-level pipeline (build, lint, typecheck, unit, integration, e2e) with cross-platform command resolution (Windows-safe package-manager spawning), completion evidence, and a bounded `RecoveryEngine` (failure classification → recovery actions, max attempts, abort escalation).
+- `tests/agent-evals`: Reproducible benchmark suite measuring completion rate, first-pass success, regression rate, and cost per task. *(Still pending.)*
 
-### Phase 5 — Hybrid Cloud Execution & Production Launch
-- `apps/server`, `workers/*`, `infrastructure/*`: Fastify REST + WebSocket outbox, PostgreSQL/`pgvector` + Redis/BullMQ, isolated cloud sandbox workers, OpenTelemetry tracing, and release automation.
+### Phase 5 — Hybrid Cloud Execution & Production Launch *(Core implemented & verified; cloud infra pending)*
+- `apps/server`: Fastify REST (`/health`, `/sessions`, `/sessions/:id/turns`, `/events`) + WebSocket live event streaming with durable event outbox (in-memory default, pluggable Postgres/BullMQ design).
+- `workers/*`: `agent-worker` (executes turns against `@opencobra/core` with MockProvider default), `indexing-worker` (intelligence scan/parse/graph persistence), `verification-worker` (bounded verification + recovery on queued jobs).
+- `apps/web-dashboard`: minimal static SPA over the API (health, sessions, live event stream).
+- `infrastructure/*`: PostgreSQL/pgvector + Redis/BullMQ migrations and docker compose *(still pending)*.
+- MCP client (`packages/mcp`): stdio + HTTP/SSE JSON-RPC 2.0 transports, initialize handshake, tool/resource discovery with Zod validation, server registry aggregating MCP tools as first-class agent tools, and secret redaction.
+- OpenTelemetry tracing, npm publishing, and release automation *(still pending)*.
 
 ---
 
 ## 4. Production Readiness Checklist
 
-- [x] Monorepo build, strict TypeScript typecheck, and Vitest suite passing (`74/74` tests across 8 packages)
+- [x] Monorepo build, strict TypeScript typecheck, and Vitest suite passing (`234/234` tests across 20 packages)
 - [x] CLI (`opencobra`) interactive & headless modes working end-to-end (`apps/cli`)
 - [x] Layered config (global/project/env/flags) with secure credentials store (`packages/config`)
 - [x] Persistent session store with corruption recovery and usage tracking (`packages/storage`)
@@ -76,6 +81,13 @@ OpenCobra is an **Autonomous AI Software Engineering Platform** built for **CLI 
 - [x] Project instructions (`OPENCOBRA.md`/`AGENTS.md`) and SKILL.md discovery (`packages/core`, `packages/skills`)
 - [x] `/undo` checkpoint-based rollback and session token/cost tracking
 - [x] CLI docs (`docs/CLI_GUIDE.md`)
+- [x] MCP client with stdio + HTTP transports and tool discovery (`packages/mcp`)
+- [x] Project intelligence: incremental indexing, symbol/dependency graph, impact analysis (`packages/intelligence`)
+- [x] Persistent project memory with provenance and conflict detection (`packages/memory`)
+- [x] Multi-agent orchestrator: DAG planner, scheduler, roles, message bus, merge conflicts (`packages/orchestrator`)
+- [x] Autonomous verification: 6-level pipeline + bounded recovery engine (`packages/verification`)
+- [x] Hybrid execution API: Fastify REST + WS server, agent/indexing/verification workers (`apps/server`, `workers/*`)
+- [x] Desktop app scaffold: Tauri v2 + React/TS source complete (`apps/desktop`; native build needs Rust toolchain)
 - [ ] Cross-platform CI verified on `windows-latest` and `macos-latest`
 - [ ] npm package publishing and installers
 - [ ] Desktop installers signed & notarized for Windows and macOS
